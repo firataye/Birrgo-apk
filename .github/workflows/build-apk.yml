@@ -10,8 +10,8 @@ env:
   APP_NAME: "Birr Go"
   PACKAGE_NAME: "com.tariqapro.app"
   ADMOB_APP_ID: "ca-app-pub-1118823918279022~8410967279"
-  APP_VERSION: "1.0.3"
-  VERSION_CODE: "7"
+  APP_VERSION: "1.0.4"
+  VERSION_CODE: "8"
 
 jobs:
   build:
@@ -149,21 +149,54 @@ jobs:
           sed -i '/<application/i \    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />' android/app/src/main/AndroidManifest.xml
           sed -i '/<application/i \    <uses-permission android:name="com.google.android.gms.permission.AD_ID" />' android/app/src/main/AndroidManifest.xml
 
-      - name: Enable Android 15 Edge-To-Edge Compatibility
+      - name: Enable Android 15 Edge-To-Edge Compatibility & Remove Top Bar
         run: |
+          mkdir -p android/app/src/main/res/values
+          cat << 'EOF' > android/app/src/main/res/values/styles.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="AppTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
+                  <item name="windowActionBar">false</item>
+                  <item name="windowNoTitle">true</item>
+                  <item name="android:windowBackground">@android:color/black</item>
+              </style>
+
+              <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
+                  <item name="windowActionBar">false</item>
+                  <item name="windowNoTitle">true</item>
+                  <item name="android:background">@null</item>
+              </style>
+
+              <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+                  <item name="android:background">@drawable/splash</item>
+              </style>
+          </resources>
+          EOF
+
+          sed -i 's/android:theme="@style\/AppTheme.NoActionBarLaunch"/android:theme="@style\/AppTheme.NoActionBar"/g' android/app/src/main/AndroidManifest.xml
+
           mkdir -p android/app/src/main/java/com/tariqapro/app
           cat << 'EOF' > android/app/src/main/java/com/tariqapro/app/MainActivity.java
           package com.tariqapro.app;
 
+          import android.graphics.Color;
           import android.os.Bundle;
           import androidx.activity.EdgeToEdge;
+          import androidx.activity.SystemBarStyle;
           import com.getcapacitor.BridgeActivity;
 
           public class MainActivity extends BridgeActivity {
               @Override
               public void onCreate(Bundle savedInstanceState) {
-                  EdgeToEdge.enable(this);
+                  EdgeToEdge.enable(
+                      this,
+                      SystemBarStyle.dark(Color.TRANSPARENT),
+                      SystemBarStyle.dark(Color.TRANSPARENT)
+                  );
                   super.onCreate(savedInstanceState);
+                  if (getSupportActionBar() != null) {
+                      getSupportActionBar().hide();
+                  }
               }
           }
           EOF
